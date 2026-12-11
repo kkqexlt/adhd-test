@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>成人 ADHD 自填量表 (ASRS v1.1) - 神经多样性筛查工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* 全局字体与平滑滚动 */
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: #F6F8FA;
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 经典 Likert 渐变尺寸圆形选项动效 */
+    .likert-circle {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .likert-option:hover .likert-circle {
+      transform: scale(1.08);
+    }
+
+    .likert-option:active .likert-circle {
+      transform: scale(0.95);
+    }
+
+    /* 未作答提醒脉冲动画 */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    .card-highlight-error {
+      animation: gentleShake 0.45s ease-in-out;
+      border-color: #F43F5E !important;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.14) !important;
+    }
+
+    /* 自定义优雅滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- 顶部吸顶进度导航栏 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-all">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-teal-600/10 border border-teal-600/20 flex items-center justify-center shrink-0">
+          <!-- 极简脑神经/焦点图标 -->
+          <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <span class="text-sm font-semibold text-slate-800 tracking-tight" id="nav-title">ASRS v1.1 自填量表</span>
+          <span class="hidden sm:inline-block text-xs text-slate-400 ml-2" id="save-status-badge">已自动暂存进度</span>
+        </div>
+      </div>
+
+      <!-- 右侧操作与双语切换 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="lang-toggle-btn"
+          type="button"
+          onclick="toggleLanguage()"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+          title="切换中文 / 中英双语显示"
+        >
+          中文 / EN
+        </button>
+        <button
+          type="button"
+          onclick="openInfoModal()"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100/80 transition-colors cursor-pointer flex items-center gap-1"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="info-btn-text">量表说明</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 细进度条 -->
+    <div class="w-full bg-slate-100 h-1.5 overflow-hidden">
+      <div
+        id="top-progress-bar"
+        class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-300 ease-out"
+        style="width: 0%"
+      ></div>
+    </div>
+  </header>
+
+  <!-- 主内容容器 -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+
+    <!-- 顶部标题卡片与临床提醒横幅 -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200/60">
+          WHO 世界卫生组织官方筛查工具
+        </span>
+        <span class="text-xs text-slate-400" id="header-progress-text">已完成 0 / 18 题</span>
+      </div>
+
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight" id="main-title">
+          成人 ADHD 自填量表 (ASRS v1.1)
+        </h1>
+        <p class="text-sm sm:text-base text-slate-500 mt-1.5" id="main-subtitle">
+          Adult ADHD Self-Report Scale (ASRS-v1.1) Symptom Checklist
+        </p>
+      </div>
+
+      <!-- 温和提示框 -->
+      <div class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-4 flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div class="text-xs sm:text-sm text-amber-900/90 leading-relaxed space-y-1" id="disclaimer-box">
+          <p class="font-medium text-amber-950">作答提示（请回想过去 6 个月内的真实状态）：</p>
+          <p>请根据你在<strong>过去 6 个月</strong>中的真实感受与行为频率进行选择。焦虑、抑郁、长期睡眠不足或甲状腺功能异常等情况也可能导致得分偏高；<strong>本量表仅用于初步筛查与自我觉察，不构成临床医疗诊断依据。</strong></p>
+        </div>
+      </div>
+
+      <!-- 快捷操作栏 -->
+      <div class="pt-1 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 border-t border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="autosave-hint">选项已自动保存至本地浏览器，刷新页面不会丢失</span>
+        </div>
+        <button
+          type="button"
+          onclick="requestReset()"
+          class="text-slate-400 hover:text-rose-600 transition-colors underline underline-offset-4 cursor-pointer py-1"
+          id="clear-btn"
+        >
+          清空全部选项
+        </button>
+      </div>
+    </section>
+
+    <!-- 问卷列表容器 -->
+    <form id="asrs-form" onsubmit="handleSubmit(event)" class="space-y-8" novalidate>
+      <!-- Part A 区块 -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800" id="part-a-title">第一部分：核心筛查指标（第 1 – 6 题）</h2>
+            <p class="text-xs text-slate-500 mt-0.5" id="part-a-desc">Part A · 对成人 ADHD 症状最具预测效度的 6 项核心问题</p>
+          </div>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-200/70 text-slate-600" id="part-a-count">0 / 6</span>
+        </div>
+        <div id="part-a-container" class="space-y-4"></div>
+      </div>
+
+      <!-- Part B 区块 -->
+      <div class="space-y-4 pt-2">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800" id="part-b-title">第二部分：补充症状评估（第 7 – 18 题）</h2>
+            <p class="text-xs text-slate-500 mt-0.5" id="part-b-desc">Part B · 进一步评估注意力分配、执行功能与冲动控制细节</p>
+          </div>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-200/70 text-slate-600" id="part-b-count">0 / 12</span>
+        </div>
+        <div id="part-b-container" class="space-y-4"></div>
+      </div>
+
+      <!-- 底部提交按钮区 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 text-center space-y-3">
+        <p class="text-xs sm:text-sm text-slate-500" id="submit-status-msg">请完成全部 18 道题目后查看详细评估分析</p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="submit"
+            id="submit-btn"
+            class="w-full sm:w-auto min-w-[220px] px-8 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-semibold text-sm sm:text-base shadow-sm shadow-teal-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span id="submit-btn-text">查看评估报告</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- 评估结果仪表盘（默认隐藏，提交后展示） -->
+    <section id="results-section" class="hidden space-y-6 scroll-mt-20">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden">
+        <!-- 顶部结果状态横幅 -->
+        <div id="result-banner" class="p-6 sm:p-8 border-b border-slate-100 bg-gradient-to-br from-teal-50/90 via-white to-slate-50">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-100/80 px-3 py-1 rounded-full" id="result-badge">
+              ASRS v1.1 筛查评估报告
+            </span>
+            <span class="text-xs text-slate-400" id="result-timestamp"></span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900" id="result-headline">评估结果加载中...</h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed" id="result-summary"></p>
+        </div>
+
+        <!-- 核心分数卡片网格 -->
+        <div class="p-6 sm:p-8 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Part A 核心阳性项数 -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Part A 核心阳性项</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200/70 text-slate-600">WHO 筛查阈值 ≥ 4</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold text-slate-900" id="score-part-a">0</span>
+                <span class="text-sm text-slate-400">/ 6 项</span>
+              </div>
+              <p class="text-xs text-slate-500" id="part-a-verdict">第 1–6 题达到阴影阈值项数</p>
+            </div>
+
+            <!-- 量表总分 -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">量表总得分</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200/70 text-slate-600">0–72 分制</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold text-slate-900" id="score-total">0</span>
+                <span class="text-sm text-slate-400">/ 72 分</span>
+              </div>
+              <p class="text-xs text-slate-500" id="total-level-label">整体症状频率参考</p>
+            </div>
+
+            <!-- 主导倾向特征 -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">症状维度倾向</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200/60">双维度对比</span>
+              </div>
+              <div class="my-2">
+                <span class="text-lg sm:text-xl font-bold text-teal-800" id="predominant-type">均衡型</span>
+              </div>
+              <p class="text-xs text-slate-500">注意力缺陷 vs 多动/冲动</p>
+            </div>
+          </div>
+
+          <!-- 双维度可视化进度条 -->
+          <div class="space-y-4 pt-2">
+            <h3 class="text-sm font-semibold text-slate-800">双维度症状剖面拆解</h3>
+
+            <!-- 维度 1：注意力缺陷 -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs sm:text-sm">
+                <span class="font-medium text-slate-700">注意力缺陷维度 (Inattention · 第 1–4, 7–11 题)</span>
+                <span class="font-semibold text-slate-900"><span id="score-inatt">0</span> / 36 分 (<span id="pct-inatt">0</span>%)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-inatt" class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p class="text-xs text-slate-500">反映执行启动困难、细节遗漏、工作记忆易受干扰、持续专注枯燥任务的能力。</p>
+            </div>
+
+            <!-- 维度 2：多动 / 冲动 -->
+            <div class="space-y-1.5 pt-2">
+              <div class="flex items-center justify-between text-xs sm:text-sm">
+                <span class="font-medium text-slate-700">多动 / 冲动维度 (Hyperactivity-Impulsivity · 第 5–6, 12–18 题)</span>
+                <span class="font-semibold text-slate-900"><span id="score-hyper">0</span> / 36 分 (<span id="pct-hyper">0</span>%)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-hyper" class="h-full bg-indigo-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p class="text-xs text-slate-500">反映内在烦躁感（静不下来）、难以放松、社交抢话打断或过度活跃的驱动感。</p>
+            </div>
+          </div>
+
+          <!-- Part A 逐题阈值命中明细 -->
+          <div class="rounded-xl border border-slate-200/80 p-4 space-y-3 bg-slate-50/50">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs sm:text-sm font-semibold text-slate-800">Part A 核心 6 题临床阈值命中明细</h4>
+              <span class="text-xs text-slate-400">命中 ≥ 4 项即提示需进一步专业评估</span>
+            </div>
+            <div id="part-a-breakdown-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs"></div>
+          </div>
+
+          <!-- 专业建议与下一步行动 -->
+          <div class="rounded-xl bg-teal-50/60 border border-teal-200/70 p-4 sm:p-5 space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <h4 class="font-semibold text-teal-950 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              下一步参考建议
+            </h4>
+            <ul class="list-disc list-inside space-y-1 text-slate-600" id="advice-list"></ul>
+          </div>
+
+          <!-- 报告操作按钮 -->
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+            <button
+              type="button"
+              onclick="copyReportText()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>复制完整评估报告（便于就诊参考）</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="requestReset()"
+              class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            >
+              清空并重新测试
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 text-center text-xs text-slate-400 space-y-1.5">
+    <p>量表依据：World Health Organization (WHO) Adult ADHD Self-Report Scale (ASRS-v1.1) Symptom Checklist</p>
+    <p>本工具仅供心理科普与个人初步筛查参考，不能替代精神科或心理科执业医师的面对面临床诊断。</p>
+  </footer>
+
+  <!-- 量表说明模态框 -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">关于 ASRS v1.1 量表与计分规则</h3>
+        <button type="button" onclick="closeInfoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed max-h-[70vh] overflow-y-auto">
+        <p><strong class="text-slate-800">1. 量表来源：</strong>成人 ADHD 自填量表（ASRS-v1.1）由世界卫生组织（WHO）与哈佛医学院、纽约大学医学院专家联合编制，是目前国际上使用最广泛的成人注意缺陷多动障碍初步筛查工具。</p>
+        <p><strong class="text-slate-800">2. Part A 核心筛查规则：</strong>量表前 6 题（Part A）被证实与成人 ADHD 诊断具有最高的相关性。按照 WHO 官方阴影区计分标准：</p>
+        <ul class="list-disc list-inside pl-2 space-y-1 text-slate-600">
+          <li><strong>第 1、2、3 题</strong>：选择“有时（2分）”、“经常（3分）”或“非常频繁（4分）”即记为 1 个阳性项；</li>
+          <li><strong>第 4、5、6 题</strong>：选择“经常（3分）”或“非常频繁（4分）”记为 1 个阳性项；</li>
+          <li>当 Part A 累计 <strong>≥ 4 项</strong>达到阳性阈值时，表明你的症状模式与成人 ADHD 高度一致，建议前往正规医院精神心理科或神经内科做进一步系统评估。</li>
+        </ul>
+        <p><strong class="text-slate-800">3. 鉴别提醒：</strong>注意力不集中、拖延和内在焦躁也常见于重度睡眠剥夺、焦虑障碍、抑郁状态、双相情感障碍或长期高压人群。临床诊断通常还需结合<strong>12 岁之前的童年期行为史</strong>以及跨场景（工作/家庭/社交）功能受损评估。</p>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeInfoModal()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-medium cursor-pointer">
+          我已知晓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义确认重置模态框（替代 confirm()） -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-xl p-6 space-y-4">
+      <div class="space-y-1.5">
+        <h3 class="font-bold text-slate-900 text-base">确认清空所有作答记录？</h3>
+        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">清空后当前已选的题目和暂存进度将被重置，你可以重新开始评估。</p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-medium cursor-pointer">
+          取消
+        </button>
+        <button type="button" onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-medium cursor-pointer">
+          确认清空
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div class="bg-slate-900/95 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-msg">提示信息</span>
+    </div>
+  </div>
+
+  <script>
+    // WHO ASRS v1.1 完整 18 题数据（含中英双语、所属部分、维度与 Part A 官方阴影阈值）
+    const QUESTIONS = [
+      {
+        id: 1,
+        part: 'A',
+        dimension: 'inattention',
+        threshold: 2, // >=2 (有时/经常/非常频繁) 计入 Part A 阳性
+        zh: '一旦完成一项计划中最具挑战性的部分，你在收尾最后细节时有多常遇到困难？',
+        en: 'How often do you have trouble wrapping up the final details of a project, once the challenging parts have been done?'
+      },
+      {
+        id: 2,
+        part: 'A',
+        dimension: 'inattention',
+        threshold: 2,
+        zh: '当必须做一件需要有条理规划的任务时，你在把事情理顺安排好方面有多常遇到困难？',
+        en: 'How often do you have difficulty getting things in order when you have to do a task that requires organization?'
+      },
+      {
+        id: 3,
+        part: 'A',
+        dimension: 'inattention',
+        threshold: 2,
+        zh: '你有多常难以记住预约、约会或必须履行的义务？',
+        en: 'How often do you have problems remembering appointments or obligations?'
+      },
+      {
+        id: 4,
+        part: 'A',
+        dimension: 'inattention',
+        threshold: 3, // >=3 (经常/非常频繁) 计入 Part A 阳性
+        zh: '当面对一项需要大量思考的任务时，你有多常逃避或拖延开始？',
+        en: 'When you have a task that requires a lot of thought, how often do you avoid or delay getting started?'
+      },
+      {
+        id: 5,
+        part: 'A',
+        dimension: 'hyperactivity',
+        threshold: 3,
+        zh: '当你必须长时间坐着时，你有多常手脚动个不停或坐立不安？',
+        en: 'How often do you fidget or squirm with your hands or feet when you have to sit down for a long time?'
+      },
+      {
+        id: 6,
+        part: 'A',
+        dimension: 'hyperactivity',
+        threshold: 3,
+        zh: '你有多常感到过度活跃、仿佛被马达驱动一样停不下来地想做事？',
+        en: 'How often do you feel overly active and compelled to do things, like you were driven by a motor?'
+      },
+      {
+        id: 7,
+        part: 'B',
+        dimension: 'inattention',
+        zh: '当必须处理枯燥或困难的项目时，你有多常犯粗心大意的错误？',
+        en: 'How often do you make careless mistakes when you have to work on a boring or difficult project?'
+      },
+      {
+        id: 8,
+        part: 'B',
+        dimension: 'inattention',
+        zh: '当你在做枯燥或重复性的工作时，你有多常难以保持注意力集中？',
+        en: 'How often do you have difficulty keeping your attention when you are doing boring or repetitive work?'
+      },
+      {
+        id: 9,
+        part: 'B',
+        dimension: 'inattention',
+        zh: '即使别人正在直接对你说话，你有多常难以集中注意力听清对方在说什么？',
+        en: 'How often do you have difficulty concentrating on what people say to you, even when they are speaking to you directly?'
+      },
+      {
+        id: 10,
+        part: 'B',
+        dimension: 'inattention',
+        zh: '你有多常在家里或工作场所放错东西，或者很难找到东西？',
+        en: 'How often do you misplace or have difficulty finding things at home or at work?'
+      },
+      {
+        id: 11,
+        part: 'B',
+        dimension: 'inattention',
+        zh: '你有多常被周围的活动或噪音分散注意力？',
+        en: 'How often are you distracted by activity or noise around you?'
+      },
+      {
+        id: 12,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '在会议或其他需要保持就座的场合，你有多常离开座位？',
+        en: 'How often do you leave your seat in meetings or other situations in which you are expected to remain seated?'
+      },
+      {
+        id: 13,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '你有多常感到坐立难安或内心烦躁（静不下来）？',
+        en: 'How often do you feel restless or fidgety?'
+      },
+      {
+        id: 14,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '当你有独处空闲时间时，你有多常难以放松下来？',
+        en: 'How often do you have difficulty unwinding and relaxing when you have time to yourself?'
+      },
+      {
+        id: 15,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '在社交场合中，你有多常发现自己说话太多？',
+        en: 'How often do you find yourself talking too much when you are in social situations?'
+      },
+      {
+        id: 16,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '与人交谈时，你有多常在对方还没说完之前就抢着把话接完？',
+        en: 'When you are in a conversation, how often do you find yourself finishing the sentences of the people you are talking to, before they can finish them themselves?'
+      },
+      {
+        id: 17,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '在需要轮流等待的场合，你有多常感到难以耐心等待？',
+        en: 'How often do you have difficulty waiting your turn in situations when turn taking is required?'
+      },
+      {
+        id: 18,
+        part: 'B',
+        dimension: 'hyperactivity',
+        zh: '你有多常在别人正忙的时候打断对方？',
+        en: 'How often do you interrupt others when they are busy?'
+      }
+    ];
+
+    // 5 级 Likert 选项配置（模仿青山神经多样性经典渐变圆圈尺寸设计）
+    const OPTIONS = [
+      { value: 0, zh: '从不', en: 'Never', sizeClass: 'w-9 h-9 sm:w-10 sm:h-10', activeBg: 'bg-slate-600 border-slate-600 text-white' },
+      { value: 1, zh: '极少', en: 'Rarely', sizeClass: 'w-8 h-8 sm:w-9 sm:h-9', activeBg: 'bg-teal-500 border-teal-500 text-white' },
+      { value: 2, zh: '有时', en: 'Sometimes', sizeClass: 'w-7 h-7 sm:w-8 sm:h-8', activeBg: 'bg-teal-600 border-teal-600 text-white' },
+      { value: 3, zh: '经常', en: 'Often', sizeClass: 'w-8 h-8 sm:w-9 sm:h-9', activeBg: 'bg-indigo-600 border-indigo-600 text-white' },
+      { value: 4, zh: '非常频繁', en: 'Very Often', sizeClass: 'w-9 h-9 sm:w-10 sm:h-10', activeBg: 'bg-indigo-700 border-indigo-700 text-white' }
+    ];
+
+    const STORAGE_KEY = 'asrs_v1_1_answers_state';
+    let answers = {}; // { 1: 2, 2: 3, ... }
+    let isBilingual = false;
+    let latestReportText = '';
+
+    // 初始化读取本地存储并渲染页面
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            answers = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('读取本地缓存失败:', e);
+      }
+
+      renderAllQuestions();
+      updateProgressUI();
+
+      // 如果之前已经全部答完，自动恢复展示报告
+      if (Object.keys(answers).length === QUESTIONS.length) {
+        calculateAndRenderResults(false);
+      }
+    });
+
+    // 渲染所有题目卡片
+    function renderAllQuestions() {
+      const partAContainer = document.getElementById('part-a-container');
+      const partBContainer = document.getElementById('part-b-container');
+      partAContainer.innerHTML = '';
+      partBContainer.innerHTML = '';
+
+      QUESTIONS.forEach((q) => {
+        const card = createQuestionCard(q);
+        if (q.part === 'A') {
+          partAContainer.appendChild(card);
+        } else {
+          partBContainer.appendChild(card);
+        }
+      });
+    }
+
+    // 创建单道题目卡片
+    function createQuestionCard(q) {
+      const selectedVal = answers[q.id];
+      const isAnswered = selectedVal !== undefined;
+
+      const card = document.createElement('div');
+      card.id = `question-card-${q.id}`;
+      card.className = `bg-white rounded-2xl border transition-all duration-200 p-5 sm:p-6 shadow-xs ${
+        isAnswered ? 'border-teal-200/90 bg-teal-50/10' : 'border-slate-200/80 hover:border-slate-300'
+      }`;
+
+      const dimLabel = q.dimension === 'inattention'
+        ? (isBilingual ? '注意力 · Inattention' : '注意力维度')
+        : (isBilingual ? '多动/冲动 · Hyperactivity' : '多动/冲动维度');
+
+      const optionsHtml = OPTIONS.map((opt) => {
+        const isChecked = selectedVal === opt.value;
+        return `
+          <button
+            type="button"
+            onclick="selectOption(${q.id}, ${opt.value})"
+            aria-label="${q.id}题：${opt.zh}"
+            aria-pressed="${isChecked}"
+            class="likert-option group flex flex-col items-center justify-center gap-1.5 py-2 px-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 cursor-pointer flex-1"
+          >
+            <span class="likert-circle ${opt.sizeClass} rounded-full border-2 flex items-center justify-center text-xs font-semibold ${
+              isChecked
+                ? `${opt.activeBg} shadow-sm`
+                : 'border-slate-300 bg-white text-slate-400 group-hover:border-teal-400 group-hover:text-teal-600'
+            }">
+              ${isChecked ? '✓' : opt.value}
+            </span>
+            <span class="text-[11px] sm:text-xs font-medium text-center leading-tight ${
+              isChecked ? 'text-slate-900 font-semibold' : 'text-slate-500 group-hover:text-slate-800'
+            }">
+              ${opt.zh}
+              ${isBilingual ? `<span class="block text-[10px] text-slate-400 font-normal">${opt.en}</span>` : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold shrink-0 mt-0.5 ${
+              isAnswered ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">
+              ${q.id}
+            </span>
+            <div class="space-y-1">
+              <p class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">${q.zh}</p>
+              ${isBilingual ? `<p class="text-xs sm:text-sm text-slate-500 leading-relaxed">${q.en}</p>` : ''}
+            </div>
+          </div>
+          <span class="hidden sm:inline-block shrink-0 text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
+            ${dimLabel}
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100/80 flex items-center justify-between gap-1 sm:gap-2">
+          ${optionsHtml}
+        </div>
+      `;
+
+      return card;
+    }
+
+    // 选择选项并自动保存与顺滑推进
+    function selectOption(questionId, value) {
+      const wasUnanswered = answers[questionId] === undefined;
+      answers[questionId] = value;
+
+      // 保存至 LocalStorage
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+        const badge = document.getElementById('save-status-badge');
+        if (badge) badge.textContent = '已自动保存 · 刚刚';
+      } catch (e) {
+        console.warn('保存进度失败:', e);
+      }
+
+      // 局部更新当前卡片样式（避免整页重绘导致闪烁）
+      const oldCard = document.getElementById(`question-card-${questionId}`);
+      const qObj = QUESTIONS.find((item) => item.id === questionId);
+      if (oldCard && qObj) {
+        const newCard = createQuestionCard(qObj);
+        oldCard.replaceWith(newCard);
+      }
+
+      updateProgressUI();
+
+      // 如果结果面板已经展开，实时刷新评估分数
+      const resultsSection = document.getElementById('results-section');
+      if (!resultsSection.classList.contains('hidden') && Object.keys(answers).length === QUESTIONS.length) {
+        calculateAndRenderResults(false);
+      }
+
+      // 如果是首次作答该题，自动温和滚动到下一道未作答题目（提升专注流畅度）
+      if (wasUnanswered && questionId < QUESTIONS.length) {
+        const nextCard = document.getElementById(`question-card-${questionId + 1}`);
+        if (nextCard) {
+          const rect = nextCard.getBoundingClientRect();
+          // 仅当下一题接近屏幕底部或超出视口时才微调滚动
+          if (rect.top > window.innerHeight * 0.72) {
+            setTimeout(() => {
+              nextCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 160);
+          }
+        }
+      }
+    }
+
+    // 更新顶部进度条与计数
+    function updateProgressUI() {
+      const total = QUESTIONS.length;
+      const answeredCount = Object.keys(answers).length;
+      const pct = Math.round((answeredCount / total) * 100);
+
+      document.getElementById('top-progress-bar').style.width = `${pct}%`;
+      document.getElementById('header-progress-text').textContent = `已完成 ${answeredCount} / ${total} 题 (${pct}%)`;
+
+      const partACount = QUESTIONS.filter((q) => q.part === 'A' && answers[q.id] !== undefined).length;
+      const partBCount = QUESTIONS.filter((q) => q.part === 'B' && answers[q.id] !== undefined).length;
+
+      document.getElementById('part-a-count').textContent = `${partACount} / 6`;
+      document.getElementById('part-b-count').textContent = `${partBCount} / 12`;
+
+      const submitMsg = document.getElementById('submit-status-msg');
+      if (answeredCount < total) {
+        submitMsg.textContent = `还有 ${total - answeredCount} 道题目未完成，点击下方按钮可自动定位未答题`;
+        submitMsg.className = 'text-xs sm:text-sm text-slate-500';
+      } else {
+        submitMsg.textContent = '全部 18 题已完成，点击下方按钮生成评估分析报告';
+        submitMsg.className = 'text-xs sm:text-sm text-teal-700 font-medium';
+      }
+    }
+
+    // 切换中文 / 中英双语
+    function toggleLanguage() {
+      isBilingual = !isBilingual;
+      const btn = document.getElementById('lang-toggle-btn');
+      btn.textContent = isBilingual ? '仅显示中文' : '中文 / EN';
+      renderAllQuestions();
+      showToast(isBilingual ? '已开启中英双语对照模式' : '已切换为纯简体中文模式');
+    }
+
+    // 提交表单校验
+    function handleSubmit(event) {
+      event.preventDefault();
+
+      // 查找第一道未作答题目
+      const firstMissed = QUESTIONS.find((q) => answers[q.id] === undefined);
+      if (firstMissed) {
+        const missedCard = document.getElementById(`question-card-${firstMissed.id}`);
+        if (missedCard) {
+          missedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          missedCard.classList.remove('card-highlight-error');
+          void missedCard.offsetWidth; // 触发重排重新播放动画
+          missedCard.classList.add('card-highlight-error');
+        }
+        const remaining = QUESTIONS.filter((q) => answers[q.id] === undefined).length;
+        showToast(`还有 ${remaining} 题未作答，已为您定位至第 ${firstMissed.id} 题`);
+        return;
+      }
+
+      calculateAndRenderResults(true);
+    }
+
+    // 计算 ASRS v1.1 标准分数并渲染结果
+    function calculateAndRenderResults(shouldScroll = true) {
+      let partAPositiveCount = 0;
+      let totalScore = 0;
+      let inattentionScore = 0;
+      let hyperactivityScore = 0;
+
+      const partABreakdownHtml = [];
+
+      QUESTIONS.forEach((q) => {
+        const val = answers[q.id] ?? 0;
+        totalScore += val;
+
+        if (q.dimension === 'inattention') {
+          inattentionScore += val;
+        } else {
+          hyperactivityScore += val;
+        }
+
+        if (q.part === 'A') {
+          const isPositive = val >= q.threshold;
+          if (isPositive) partAPositiveCount++;
+          const optLabel = OPTIONS.find((o) => o.value === val)?.zh || '';
+          partABreakdownHtml.push(`
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${
+              isPositive
+                ? 'bg-amber-50/90 border-amber-300/80 text-amber-950'
+                : 'bg-white border-slate-200/70 text-slate-600'
+            }">
+              <span class="font-medium">第 ${q.id} 题：${optLabel}</span>
+              <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                isPositive ? 'bg-amber-200/80 text-amber-900' : 'bg-slate-100 text-slate-400'
+              }">
+                ${isPositive ? '达到阈值' : '未达阈值'}
+              </span>
+            </div>
+          `);
+        }
+      });
+
+      // 填充核心数值
+      document.getElementById('score-part-a').textContent = partAPositiveCount;
+      document.getElementById('score-total').textContent = totalScore;
+      document.getElementById('score-inatt').textContent = inattentionScore;
+      document.getElementById('score-hyper').textContent = hyperactivityScore;
+
+      const inattPct = Math.round((inattentionScore / 36) * 100);
+      const hyperPct = Math.round((hyperactivityScore / 36) * 100);
+      document.getElementById('pct-inatt').textContent = inattPct;
+      document.getElementById('pct-hyper').textContent = hyperPct;
+      document.getElementById('bar-inatt').style.width = `${inattPct}%`;
+      document.getElementById('bar-hyper').style.width = `${hyperPct}%`;
+
+      document.getElementById('part-a-breakdown-grid').innerHTML = partABreakdownHtml.join('');
+
+      // 判断主导维度倾向
+      const diff = inattentionScore - hyperactivityScore;
+      let typeText = '混合/均衡型倾向';
+      if (diff >= 5) {
+        typeText = '注意力缺陷主导倾向';
+      } else if (diff <= -5) {
+        typeText = '多动/冲动主导倾向';
+      }
+      document.getElementById('predominant-type').textContent = typeText;
+
+      // 生成临床级别筛查解释
+      const banner = document.getElementById('result-banner');
+      const headline = document.getElementById('result-headline');
+      const summary = document.getElementById('result-summary');
+      const totalLevel = document.getElementById('total-level-label');
+      const adviceList = document.getElementById('advice-list');
+
+      let levelDesc = '';
+      if (totalScore <= 24) levelDesc = '低频率范围（0–24分）';
+      else if (totalScore <= 44) levelDesc = '中等频率范围（25–44分）';
+      else levelDesc = '较高频率范围（45–72分）';
+      totalLevel.textContent = levelDesc;
+
+      let adviceItems = [];
+
+      if (partAPositiveCount >= 4) {
+        banner.className = 'p-6 sm:p-8 border-b border-amber-200/70 bg-gradient-to-br from-amber-50/90 via-orange-50/40 to-white';
+        headline.textContent = `筛查提示：Part A 有 ${partAPositiveCount} 项达到阳性阈值（症状与成人 ADHD 高度一致）`;
+        summary.textContent =
+          '根据世界卫生组织（WHO）ASRS v1.1 筛查标准，前 6 题中有 4 项及以上达到阴影区频率，表明你在过去 6 个月中经历了较为显著的执行功能、注意力调控或内在烦躁困扰，与成人 ADHD 的常见表现高度吻合。';
+        adviceItems = [
+          '建议携带本测试记录，预约三甲医院精神心理科、心身医学科或成人 ADHD 专病门诊进行结构化临床访谈。',
+          '就诊前可提前回忆并记录 12 岁之前的童年表现（如小学阶段作业拖延、丢三落四、上课走神或坐不住），这对医生鉴别诊断至关重要。',
+          '同时排查近期是否存在长期睡眠剥夺、重度焦虑或抑郁情绪，因为这些状态也会显著放大注意力分散感。'
+        ];
+      } else if (partAPositiveCount >= 2 || totalScore >= 32) {
+        banner.className = 'p-6 sm:p-8 border-b border-teal-200/70 bg-gradient-to-br from-teal-50/90 via-white to-slate-50';
+        headline.textContent = `筛查提示：Part A 有 ${partAPositiveCount} 项达到阳性阈值（存在部分轻中度专注或冲动困扰）`;
+        summary.textContent =
+          '你的核心筛查项未达到 WHO 成人 ADHD 强阳性临界值（≥4项），但量表总分或特定维度显示你在某些高负荷场景下仍面临一定的启动困难、分心或静不下来。';
+        adviceItems = [
+          '如果你长期因此感到工作效率受损或严重精神内耗，仍可前往心理门诊做进一步综合评估（包括亚临床 ADHD 特征或焦虑/压力评估）。',
+          '日常可尝试外置记忆工具（极简待办清单、番茄钟短周期冲刺、物理环境降噪）来降低执行阻力。'
+        ];
+      } else {
+        banner.className = 'p-6 sm:p-8 border-b border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 via-white to-slate-50';
+        headline.textContent = `筛查提示：Part A 仅 ${partAPositiveCount} 项达到阳性阈值（当前症状频率处于较低水平）`;
+        summary.textContent =
+          '过去 6 个月中，你所报告的注意力分散、拖延启动或过度活跃频率整体较低，不符合成人 ADHD 的典型高频症状模式。';
+        adviceItems = [
+          '日常偶尔的分心、拖延或忘事属于人类大脑在疲劳或面对枯燥任务时的正常反应，无需过度担忧。',
+          '保持规律作息与适度有氧运动有助于维持良好的前额叶专注力表现。'
+        ];
+      }
+
+      adviceList.innerHTML = adviceItems.map((item) => `<li>${item}</li>`).join('');
+
+      const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+      document.getElementById('result-timestamp').textContent = `生成时间：${nowStr}`;
+
+      // 构建纯文本报告供一键复制
+      latestReportText = [
+        `【成人 ADHD 自填量表 (ASRS v1.1) 筛查报告】`,
+        `测试时间：${nowStr}`,
+        `----------------------------------------`,
+        `1. 核心筛查结果 (Part A)：${partAPositiveCount} / 6 项达到阳性阈值（WHO标准 ≥4项提示高度一致）`,
+        `2. 量表总分：${totalScore} / 72 分（${levelDesc}）`,
+        `3. 维度剖面：`,
+        `   - 注意力缺陷维度：${inattentionScore} / 36 分 (${inattPct}%)`,
+        `   - 多动/冲动维度：${hyperactivityScore} / 36 分 (${hyperPct}%)`,
+        `   - 综合倾向：${typeText}`,
+        `4. 结论摘要：${headline.textContent}`,
+        `----------------------------------------`,
+        `注：本量表为 WHO 初步筛查工具，仅供自我觉察与医生面诊参考，不作为临床诊断依据。`
+      ].join('\n');
+
+      const resultsSection = document.getElementById('results-section');
+      resultsSection.classList.remove('hidden');
+
+      if (shouldScroll) {
+        setTimeout(() => {
+          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
+    }
+
+    // 一键复制评估报告（使用兼容 iframe 的 execCommand 方式）
+    function copyReportText() {
+      if (!latestReportText) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = latestReportText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('完整评估报告已复制到剪贴板');
+      } catch (err) {
+        showToast('复制失败，请手动选中报告文本复制');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 模态框与重置逻辑
+    function openInfoModal() {
+      const modal = document.getElementById('info-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInfoModal() {
+      const modal = document.getElementById('info-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function requestReset() {
+      if (Object.keys(answers).length === 0) {
+        showToast('当前尚未选择任何题目');
+        return;
+      }
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      answers = {};
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+
+      closeResetModal();
+      document.getElementById('results-section').classList.add('hidden');
+      document.getElementById('save-status-badge').textContent = '已重置进度';
+      renderAllQuestions();
+      updateProgressUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('已清空所有选项，可重新作答');
+    }
+
+    // 轻量提示弹窗
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2600);
+    }
+
+    // 点击遮罩关闭弹窗
+    document.getElementById('info-modal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeInfoModal();
+    });
+    document.getElementById('reset-modal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeResetModal();
+    });
+  </script>
+</body>
+</html>
